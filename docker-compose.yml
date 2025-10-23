@@ -18,7 +18,39 @@ services:
     depends_on:
       - mysql
       - mailhog
-    command: ["/bin/sh", "entrypoint.sh"]
+    command: >
+      sh -c "
+      echo '⏳ Aguardando MySQL...' &&
+      until nc -z mysql 3306; do
+        echo '⏳ Esperando conexão com o banco...';
+        sleep 3;
+      done;
+      echo '✅ MySQL está disponível!';
+      
+      cd /data/project;
+
+      if [ ! -d hyperf-skeleton ]; then
+        echo '📦 Criando projeto Hyperf...';
+        composer create-project hyperf/hyperf-skeleton:3.1;
+        cd hyperf-skeleton;
+        composer require hyperf/watcher --dev;
+      else
+        echo '✅ Projeto já existe, pulando criação...';
+        cd hyperf-skeleton;
+      fi;
+
+      echo '📦 Instalando dependências...';
+      composer install --no-interaction;
+
+      echo '🚀 Rodando migrations...';
+      php bin/hyperf.php migrate || true;
+
+      echo '🚀 Rodando seeders...';
+      php bin/hyperf.php seed:accounts || true;
+
+      echo '✅ Iniciando servidor...';
+      php bin/hyperf.php server:watch
+      "
   mysql:
     image: mysql:8.0
     container_name: saque_pix_mysql
