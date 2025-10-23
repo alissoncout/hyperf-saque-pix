@@ -1,0 +1,43 @@
+services:
+  app:
+    image: hyperf/hyperf:8.2-alpine-v3.18-swoole
+    container_name: saque_pix_app
+    volumes:
+      - ./:/data/project
+    working_dir: /data/project
+    ports:
+      - "9501:9501"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: bank
+      DB_USERNAME: tecnofit
+      DB_PASSWORD: secret
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+    depends_on:
+      - mysql
+      - mailhog
+    command: ["/bin/sh", "entrypoint.sh"]
+  mysql:
+    image: mysql:8.0
+    container_name: saque_pix_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bank
+      MYSQL_USER: tecnofit
+      MYSQL_PASSWORD: secret
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: saque_pix_mailhog
+    ports:
+      - "8025:8025"  # MailHog web ui
+      - "1025:1025"
+
+volumes:
+  db_data:
